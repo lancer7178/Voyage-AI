@@ -40,7 +40,7 @@ const Navbar = () => {
                 priority
               />
             </span>
-            <span className="text-xl font-semibold tracking-tight transition group-hover:text-primary-foreground/80 dark:group-hover:text-primary/90 dark:text-slate-200">
+            <span className="text-xl font-semibold tracking-tight transition group-hover:text-accent dark:group-hover:text-primary/90 dark:text-slate-200">
               VoyageAI
             </span>
           </Link>
