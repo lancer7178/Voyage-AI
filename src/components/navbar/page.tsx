@@ -6,10 +6,10 @@ import { Menu, Moon, Sun, X } from "lucide-react";
 import { useTheme } from "@/components/theme-provider";
 
 const navLinks = [
-  { name: "Home", href: "/" },
-  { name: "About", href: "/about" },
-  { name: "Services", href: "/services" },
-  { name: "Contact", href: "/contact" },
+  { name: "Plan a Trip", href: "/#planner" },
+  { name: "Ask VoyageAI", href: "/#conversation" },
+  { name: "Itinerary Preview", href: "/#itinerary" },
+  { name: "Saved Journeys", href: "/#saved-journeys" },
 ];
 
 const Navbar = () => {

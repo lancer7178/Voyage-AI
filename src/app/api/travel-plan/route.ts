@@ -1,9 +1,19 @@
 import { NextResponse } from "next/server";
 import OpenAI from "openai";
 
-const client = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
-});
+let cachedClient: OpenAI | null = null;
+
+const resolveClient = (apiKey: string) => {
+    if (cachedClient) {
+        return cachedClient;
+    }
+
+    cachedClient = new OpenAI({
+        apiKey,
+    });
+
+    return cachedClient;
+};
 
 type MessageRole = "system" | "user" | "assistant";
 
@@ -101,12 +111,16 @@ const safeParsePlan = (payload: string) => {
 };
 
 export async function POST(request: Request) {
-    if (!process.env.OPENAI_API_KEY) {
+    const apiKey = process.env.OPENAI_API_KEY;
+
+    if (!apiKey) {
         return NextResponse.json(
             { error: "Missing OPENAI_API_KEY environment variable" },
             { status: 500 }
         );
     }
+
+    const client = resolveClient(apiKey);
 
     let body: unknown;
 
@@ -136,24 +150,19 @@ export async function POST(request: Request) {
     const input = [
         {
             role: "system" as const,
-            content: [{ type: "text" as const, text: systemPrompt }],
+            content: systemPrompt,
         },
         ...(userContext
             ? [
                 {
                     role: "user" as const,
-                    content: [
-                        {
-                            type: "text" as const,
-                            text: `Context from traveler: ${userContext}`,
-                        },
-                    ],
+                    content: `Context from traveler: ${userContext}`,
                 },
             ]
             : []),
         ...messages.map((message) => ({
             role: message.role,
-            content: [{ type: "text" as const, text: message.content.trim() }],
+            content: message.content.trim(),
         })),
     ];
 
@@ -189,6 +198,31 @@ export async function POST(request: Request) {
         return NextResponse.json({ plan });
     } catch (error) {
         console.error("Error generating travel plan", error);
+
+        if (error instanceof OpenAI.APIError) {
+            const statusCode = error.status ?? 500;
+            const message =
+                (error.error as { message?: string } | undefined)?.message ??
+                error.message ??
+                "OpenAI request failed";
+
+            return NextResponse.json(
+                {
+                    error: message,
+                    code: error.code,
+                    type: error.type,
+                },
+                { status: statusCode }
+            );
+        }
+
+        if (error instanceof Error) {
+            return NextResponse.json(
+                { error: error.message },
+                { status: 500 }
+            );
+        }
+
         return NextResponse.json(
             { error: "Failed to generate travel plan" },
             { status: 500 }

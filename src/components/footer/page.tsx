@@ -4,30 +4,30 @@ import { Github, Instagram, Linkedin, Twitter } from "lucide-react";
 
 const footerColumns = [
   {
-    title: "Company",
+    title: "Platform",
     links: [
-      { label: "About", href: "/about" },
-      { label: "Careers", href: "/careers" },
-      { label: "Blog", href: "/blog" },
-      { label: "Press", href: "/press" },
+      { label: "Plan a Trip", href: "/#planner" },
+      { label: "Ask VoyageAI", href: "/#conversation" },
+      { label: "Itinerary Preview", href: "/#itinerary" },
+      { label: "Saved Journeys", href: "/#saved-journeys" },
     ],
   },
   {
-    title: "Resources",
+    title: "Travel Resources",
     links: [
-      { label: "Docs", href: "/docs" },
-      { label: "API", href: "/api" },
-      { label: "Community", href: "/community" },
-      { label: "Support", href: "/support" },
+      { label: "Destination Library", href: "/destinations" },
+      { label: "Packing Checklists", href: "/resources/packing" },
+      { label: "Travel Insurance Tips", href: "/resources/insurance" },
+      { label: "VoyageAI Stories", href: "/blog" },
     ],
   },
   {
-    title: "Legal",
+    title: "Support",
     links: [
-      { label: "Privacy", href: "/privacy" },
-      { label: "Terms", href: "/terms" },
-      { label: "Security", href: "/security" },
-      { label: "Accessibility", href: "/accessibility" },
+      { label: "Help Center", href: "/support" },
+      { label: "Concierge Team", href: "/contact" },
+      { label: "System Status", href: "/status" },
+      { label: "Partner With Us", href: "/partners" },
     ],
   },
 ];

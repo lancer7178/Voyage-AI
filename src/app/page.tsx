@@ -289,7 +289,10 @@ export default function Home() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 pb-24 pt-6 sm:px-6 lg:px-8">
-      <section className="rounded-3xl border border-slate-200/70 bg-white/90 p-6 shadow-lg shadow-slate-900/5 backdrop-blur dark:border-slate-800/80 dark:bg-slate-950/60 dark:shadow-slate-950/40">
+      <section
+        id="planner"
+        className="rounded-3xl border border-slate-200/70 bg-white/90 p-6 shadow-lg shadow-slate-900/5 backdrop-blur dark:border-slate-800/80 dark:bg-slate-950/60 dark:shadow-slate-950/40"
+      >
         <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <p className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary dark:bg-primary/20 dark:text-primary">
@@ -501,7 +504,10 @@ export default function Home() {
               </div>
             </form>
 
-            <div className="rounded-2xl border border-slate-200/60 bg-white/80 p-5 dark:border-slate-800/70 dark:bg-slate-950/40">
+            <div
+              id="conversation"
+              className="rounded-2xl border border-slate-200/60 bg-white/80 p-5 dark:border-slate-800/70 dark:bg-slate-950/40"
+            >
               <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
                 Conversation
               </h2>
@@ -540,7 +546,10 @@ export default function Home() {
           </div>
 
           <aside className="flex flex-col gap-6">
-            <div className="rounded-2xl border border-slate-200/60 bg-white/85 p-5 shadow-sm dark:border-slate-800/70 dark:bg-slate-950/50">
+            <div
+              id="itinerary"
+              className="rounded-2xl border border-slate-200/60 bg-white/85 p-5 shadow-sm dark:border-slate-800/70 dark:bg-slate-950/50"
+            >
               <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-slate-100">
                 <Sparkles className="h-4 w-4" /> Generated itinerary
               </h2>
@@ -689,7 +698,10 @@ export default function Home() {
               )}
             </div>
 
-            <div className="rounded-2xl border border-slate-200/60 bg-white/85 p-5 shadow-sm dark:border-slate-800/70 dark:bg-slate-950/50">
+            <div
+              id="saved-journeys"
+              className="rounded-2xl border border-slate-200/60 bg-white/85 p-5 shadow-sm dark:border-slate-800/70 dark:bg-slate-950/50"
+            >
               <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-slate-100">
                 <MapPin className="h-4 w-4" /> Saved journeys
               </h2>
