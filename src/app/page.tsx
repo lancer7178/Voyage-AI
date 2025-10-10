@@ -557,14 +557,14 @@ export default function Home() {
               {currentPlan ? (
                 <div className="mt-4 space-y-6">
                   <div className="space-y-2">
-                    <h3 className="text-xl font-semibold text-primary dark:text-primary-foreground">
+                    <h3 className="text-xl font-semibold text-primary dark:text-primary">
                       {currentPlan.title}
                     </h3>
                     <p className="text-sm text-slate-600 dark:text-slate-400">
                       {currentPlan.summary}
                     </p>
                     <div className="flex flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400">
-                      <span className="rounded-full bg-primary/10 px-3 py-1 text-primary dark:bg-primary/20 dark:text-primary-foreground">
+                      <span className="rounded-full bg-primary/10 px-3 py-1 text-primary dark:bg-primary/20 dark:text-primary">
                         {currentPlan.recommendedDuration}
                       </span>
                       <span className="rounded-full bg-slate-100 px-3 py-1 dark:bg-slate-800/60">
