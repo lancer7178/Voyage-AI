@@ -1,51 +1,54 @@
+// src/app/api/travel-plan/route.ts
 import { NextResponse } from "next/server";
-import OpenAI from "openai";
+import { HfInference } from "@huggingface/inference";
 
-let cachedClient: OpenAI | null = null;
-
-const resolveClient = (apiKey: string) => {
-    if (cachedClient) {
-        return cachedClient;
-    }
-
-    cachedClient = new OpenAI({
-        apiKey,
-    });
-
-    return cachedClient;
-};
-
-type MessageRole = "system" | "user" | "assistant";
-
-type ChatMessage = {
-    role: MessageRole;
-    content: string;
-};
-
+// --- Helper functions from your code (they are well-written) ---
 type TravelPreferences = {
-    origin?: string;
     destination?: string;
     travelDates?: string;
     budget?: string;
-    travelers?: string;
     interests?: string[];
-    pace?: "relaxed" | "balanced" | "packed";
 };
 
-const systemPrompt = `You are VoyageAI, an enthusiastic and detail-driven travel planning assistant. You design thoughtful, actionable itineraries based on a short chat with the traveler. Always respond with clean JSON matching this TypeScript type:
+const systemPrompt = `You are VoyageAI, a meticulous travel planning assistant. Output only a single JSON object that matches this TypeScript type exactly:
 
 interface TravelPlan {
-  title: string;
-  summary: string;
-  highlights: string[];
-  recommendedDuration: string;
-  bestSeason: string;
-  budgetBreakdown: {
+    title: string;
+    summary: string;
+    highlights: string[];
+    recommendedDuration: string;
+    bestSeason: string;
+    budgetBreakdown: {
+        estimatedCost: string;
+        currency: string;
+        notes: string[];
+    };
+    dayByDay: Array<{
+        day: string;
+        theme: string;
+        morning: string;
+        afternoon: string;
+        evening: string;
+        meals: string[];
+        transportTips: string;
+    }>;
+    lodgingIdeas: string[];
+    localTips: string[];
+    packingSuggestions: string[];
+}
+
+Rules:
+1. Always include every property, even if you must provide a thoughtful placeholder.
+2. Return valid JSON only—no markdown, no prose.
+3. Tailor the plan to the traveler preferences and chat history provided.`;
+
+type BudgetBreakdown = {
     estimatedCost: string;
     currency: string;
     notes: string[];
-  };
-  dayByDay: Array<{
+};
+
+type DayPlan = {
     day: string;
     theme: string;
     morning: string;
@@ -53,179 +56,173 @@ interface TravelPlan {
     evening: string;
     meals: string[];
     transportTips: string;
-  }>;
-  lodgingIdeas: string[];
-  localTips: string[];
-  packingSuggestions: string[];
-}
+};
 
-Guidelines:
-- Reference traveler preferences and chat context.
-- Keep explanations vivid yet concise.
-- Offer realistic transport connections and timing.
-- Balance must-see landmarks with authentic local experiences.
-- If information is missing, make reasonable assumptions and note them in localTips.`;
+type TravelPlan = {
+    title: string;
+    summary: string;
+    highlights: string[];
+    recommendedDuration: string;
+    bestSeason: string;
+    budgetBreakdown: BudgetBreakdown;
+    dayByDay: DayPlan[];
+    lodgingIdeas: string[];
+    localTips: string[];
+    packingSuggestions: string[];
+};
+
+const defaultTravelPlan = (): TravelPlan => ({
+    title: "VoyageAI Adventure",
+    summary: "VoyageAI could not determine a summary.",
+    highlights: [],
+    recommendedDuration: "3 days",
+    bestSeason: "Year-round",
+    budgetBreakdown: {
+        estimatedCost: "N/A",
+        currency: "USD",
+        notes: [],
+    },
+    dayByDay: [],
+    lodgingIdeas: [],
+    localTips: [],
+    packingSuggestions: [],
+});
+
+const normalizeStringArray = (input: unknown): string[] =>
+    Array.isArray(input) ? input.map(String) : [];
+
+const normalizeDayPlan = (day: any): DayPlan => ({
+    day: day?.day ? String(day.day) : "Day",
+    theme: day?.theme ? String(day.theme) : "Highlights",
+    morning: day?.morning ? String(day.morning) : "Open morning for exploration.",
+    afternoon: day?.afternoon ? String(day.afternoon) : "Flexible afternoon activities.",
+    evening: day?.evening ? String(day.evening) : "Relax and enjoy local cuisine.",
+    meals: normalizeStringArray(day?.meals),
+    transportTips: day?.transportTips ? String(day.transportTips) : "Use local transit or rideshare as needed.",
+});
+
+const hydratePlan = (plan: any): TravelPlan => {
+    const fallback = defaultTravelPlan();
+    return {
+        title: plan?.title ? String(plan.title) : fallback.title,
+        summary: plan?.summary ? String(plan.summary) : fallback.summary,
+        highlights: normalizeStringArray(plan?.highlights),
+        recommendedDuration: plan?.recommendedDuration ? String(plan.recommendedDuration) : fallback.recommendedDuration,
+        bestSeason: plan?.bestSeason ? String(plan.bestSeason) : fallback.bestSeason,
+        budgetBreakdown: {
+            estimatedCost: plan?.budgetBreakdown?.estimatedCost ? String(plan.budgetBreakdown.estimatedCost) : fallback.budgetBreakdown.estimatedCost,
+            currency: plan?.budgetBreakdown?.currency ? String(plan.budgetBreakdown.currency) : fallback.budgetBreakdown.currency,
+            notes: normalizeStringArray(plan?.budgetBreakdown?.notes),
+        },
+        dayByDay: Array.isArray(plan?.dayByDay) ? plan.dayByDay.map(normalizeDayPlan) : fallback.dayByDay,
+        lodgingIdeas: normalizeStringArray(plan?.lodgingIdeas),
+        localTips: normalizeStringArray(plan?.localTips),
+        packingSuggestions: normalizeStringArray(plan?.packingSuggestions),
+    };
+};
 
 const buildUserContext = (preferences: TravelPreferences | undefined) => {
-    if (!preferences) {
-        return "";
-    }
-
+    if (!preferences) return "";
     const parts: string[] = [];
-
-    if (preferences.origin) {
-        parts.push(`Origin: ${preferences.origin}`);
-    }
-    if (preferences.destination) {
-        parts.push(`Primary destination(s): ${preferences.destination}`);
-    }
-    if (preferences.travelDates) {
-        parts.push(`Travel dates or season: ${preferences.travelDates}`);
-    }
-    if (preferences.budget) {
-        parts.push(`Budget info: ${preferences.budget}`);
-    }
-    if (preferences.travelers) {
-        parts.push(`Travel party: ${preferences.travelers}`);
-    }
+    if (preferences.destination) parts.push(`Primary destination(s): ${preferences.destination}`);
+    if (preferences.travelDates) parts.push(`Travel dates or season: ${preferences.travelDates}`);
+    if (preferences.budget) parts.push(`Budget info: ${preferences.budget}`);
     if (preferences.interests && preferences.interests.length > 0) {
         parts.push(`Interests: ${preferences.interests.join(", ")}`);
     }
-    if (preferences.pace) {
-        parts.push(`Preferred pace: ${preferences.pace}`);
-    }
-
     return parts.length ? `Traveler profile — ${parts.join("; ")}.` : "";
 };
 
-const safeParsePlan = (payload: string) => {
-    try {
-        const plan = JSON.parse(payload);
-        if (plan && typeof plan === "object") {
-            return plan;
-        }
-    } catch (error) {
-        console.error("Failed to parse travel plan", error);
-    }
-    return null;
+const extractJsonPayload = (text: string) => {
+    const match = text.match(/\{[\s\S]*\}/);
+    return match ? match[0] : null;
 };
 
+// --- Main API Handler ---
 export async function POST(request: Request) {
-    const apiKey = process.env.OPENAI_API_KEY;
+    const token = process.env.HUGGINGFACE_TOKEN || process.env.HUGGINGFACE_API_KEY;
+    const baseUrl = process.env.HUGGINGFACE_API_URL;
 
-    if (!apiKey) {
-        return NextResponse.json(
-            { error: "Missing OPENAI_API_KEY environment variable" },
-            { status: 500 }
-        );
+    if (!token) {
+        return NextResponse.json({ error: "Missing HUGGINGFACE_TOKEN or HUGGINGFACE_API_KEY" }, { status: 500 });
     }
 
-    const client = resolveClient(apiKey);
-
-    let body: unknown;
+    // Initialize the official HF client
+    const hf = baseUrl ? new HfInference(token, { endpointUrl: baseUrl }) : new HfInference(token);
 
     try {
-        body = await request.json();
-    } catch (error) {
-        return NextResponse.json(
-            { error: "Invalid JSON body" },
-            { status: 400 }
-        );
-    }
+        const body = await request.json();
+        const { preferences, messages } = body as { preferences?: TravelPreferences, messages?: any[] };
 
-    const { messages, preferences } = body as {
-        messages?: ChatMessage[];
-        preferences?: TravelPreferences;
-    };
+        if (!messages || messages.length === 0) {
+            return NextResponse.json({ error: "Chat messages are required" }, { status: 400 });
+        }
 
-    if (!messages || !Array.isArray(messages) || messages.length === 0) {
-        return NextResponse.json(
-            { error: "Chat messages are required" },
-            { status: 400 }
-        );
-    }
+        // Combine system prompt and user context into messages consumable by chat models
+        const userContext = buildUserContext(preferences);
+        const chatMessages: { role: "system" | "user" | "assistant"; content: string }[] = [
+            { role: "system", content: systemPrompt },
+            {
+                role: "user",
+                content: userContext || "Traveler profile not provided.",
+            },
+        ];
 
-    const userContext = buildUserContext(preferences);
+        for (const msg of messages) {
+            const role = msg.role === "assistant" ? "assistant" : "user";
+            const content = typeof msg.content === "string" ? msg.content : JSON.stringify(msg.content);
+            chatMessages.push({ role, content });
+        }
 
-    const input = [
-        {
-            role: "system" as const,
-            content: systemPrompt,
-        },
-        ...(userContext
-            ? [
-                {
-                    role: "user" as const,
-                    content: `Context from traveler: ${userContext}`,
-                },
-            ]
-            : []),
-        ...messages.map((message) => ({
-            role: message.role,
-            content: message.content.trim(),
-        })),
-    ];
-
-    try {
-        const response = await client.responses.create({
-            model: "gpt-4.1-mini",
-            input,
-            temperature: 0.8,
-            max_output_tokens: 2000,
+        chatMessages.push({
+            role: "user",
+            content: "Respond with only one valid JSON object that matches the TravelPlan schema.",
         });
 
-        const text = response.output_text?.trim();
+        const model = process.env.HUGGINGFACE_MODEL || "meta-llama/Meta-Llama-3.1-8B-Instruct";
 
-        if (!text) {
-            return NextResponse.json(
-                { error: "OpenAI returned an empty response" },
-                { status: 502 }
-            );
+        const chatResponse = await hf.chatCompletion({
+            model,
+            temperature: 0.7,
+            max_tokens: 1500,
+            response_format: { type: "json_object" },
+            messages: chatMessages,
+        });
+
+        const choice = chatResponse.choices?.[0];
+        const assistantMessage = choice?.message?.content;
+
+        if (!assistantMessage) {
+            return NextResponse.json({ error: "Model response was empty", meta: chatResponse }, { status: 502 });
         }
 
-        const plan = safeParsePlan(text);
+        const jsonText = extractJsonPayload(assistantMessage) ?? assistantMessage;
 
-        if (!plan) {
-            return NextResponse.json(
-                {
-                    error: "Could not parse travel plan",
-                    raw: text,
-                },
-                { status: 502 }
-            );
+        if (!jsonText) {
+            return NextResponse.json({ error: "Could not extract JSON from AI response", raw: assistantMessage }, { status: 502 });
         }
 
+        const parsed = JSON.parse(jsonText);
+        const plan = hydratePlan(parsed);
         return NextResponse.json({ plan });
+
     } catch (error) {
-        console.error("Error generating travel plan", error);
+        console.error("Error in travel plan generation:", error);
 
-        if (error instanceof OpenAI.APIError) {
-            const statusCode = error.status ?? 500;
-            const message =
-                (error.error as { message?: string } | undefined)?.message ??
-                error.message ??
-                "OpenAI request failed";
-
+        if (error instanceof Error && "response" in error) {
+            const err = error as Error & { response?: { status?: number; data?: unknown } };
             return NextResponse.json(
                 {
-                    error: message,
-                    code: error.code,
-                    type: error.type,
+                    error: "Failed to generate travel plan",
+                    details: err.message,
+                    status: err.response?.status,
+                    payload: err.response?.data,
+                    model: process.env.HUGGINGFACE_MODEL || "meta-llama/Meta-Llama-3.1-8B-Instruct",
                 },
-                { status: statusCode }
+                { status: err.response?.status ?? 500 },
             );
         }
 
-        if (error instanceof Error) {
-            return NextResponse.json(
-                { error: error.message },
-                { status: 500 }
-            );
-        }
-
-        return NextResponse.json(
-            { error: "Failed to generate travel plan" },
-            { status: 500 }
-        );
+        return NextResponse.json({ error: "Failed to generate travel plan", details: (error as Error).message }, { status: 500 });
     }
 }
