@@ -37,7 +37,7 @@
    - Copy `.env.example` to `.env.local` and add your Hugging Face API key:
      ```env
      HUGGINGFACE_API_KEY=your_huggingface_token
-     HUGGINGFACE_MODEL=meta-llama/Meta-Llama-3.1-8B-Instruct
+     HUGGINGFACE_MODEL=your_model
      ```
 
 4. **Run the development server:**
