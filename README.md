@@ -1,36 +1,85 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🌍 VoyageAI – Conversational Travel Planner
 
-## Getting Started
+> **VoyageAI** is a modern, AI-powered travel planning web app. Chat with VoyageAI to generate personalized itineraries, get destination tips, and save your dream journeys—all in a beautiful, responsive interface.
 
-First, run the development server:
+---
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## ✨ Features
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- **Conversational Planning:** Natural chat interface for building and refining your travel plans.
+- **AI Itinerary Generation:** Uses Hugging Face models to create detailed, day-by-day travel itineraries.
+- **Preferences Form:** Specify destinations, dates, budget, interests, and more.
+- **Instant Previews:** See your generated itinerary, highlights, and local tips in real time.
+- **Save & Recall Journeys:** Store your favorite plans for future reference.
+- **Modern UI:** Built with Next.js 15, React 19, and Tailwind CSS 4 for a seamless experience.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 🚀 Getting Started
 
-## Learn More
+1. **Clone the repository:**
 
-To learn more about Next.js, take a look at the following resources:
+   ```bash
+   git clone https://github.com/lancer7178/Voyage-AI.git
+   cd Voyage-AI/my-app
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+2. **Install dependencies:**
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+   ```bash
+   npm install
+   # or
+   yarn install
+   ```
 
-## Deploy on Vercel
+3. **Configure environment variables:**
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+   - Copy `.env.example` to `.env.local` and add your Hugging Face API key:
+     ```env
+     HUGGINGFACE_API_KEY=your_huggingface_token
+     HUGGINGFACE_MODEL=meta-llama/Meta-Llama-3.1-8B-Instruct
+     ```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+4. **Run the development server:**
+   ```bash
+   npm run dev
+   ```
+   Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+---
+
+## 🛠️ Tech Stack
+
+- [Next.js 15](https://nextjs.org/)
+- [React 19](https://react.dev/)
+- [Tailwind CSS 4](https://tailwindcss.com/)
+- [Hugging Face Inference API](https://huggingface.co/inference-api)
+
+---
+
+## 📁 Project Structure
+
+- `src/app/` – Main app, API routes, and UI components
+- `src/components/` – Shared UI and layout components
+- `public/` – Static assets and images
+- `.env.example` – Environment variable template
+
+---
+
+## 🤖 AI Model Info
+
+- Default model: `meta-llama/Meta-Llama-3.1-8B-Instruct` (configurable via `.env.local`)
+- Uses Hugging Face's chat completion endpoint for itinerary generation
+
+---
+
+## 📜 License
+
+MIT License. See [LICENSE](../LICENSE) for details.
+
+---
+
+## 💡 Credits
+
+- Built by [lancer7178](https://github.com/lancer7178)
+- Powered by [Hugging Face](https://huggingface.co/) and the open-source community
